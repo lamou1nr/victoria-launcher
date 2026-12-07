@@ -8,7 +8,8 @@
 // lawnchair/src/com/google/android/libraries/launcherclient/. The calls, their order, the
 // option bits and the two bindings are the reference's. Left out: its bridge app for builds
 // that are not debuggable, voice search, and a window-shift message nothing sends. Added: the
-// status that is reported back, so a refusal can be read rather than guessed at.
+// status that is reported back, so a refusal can be read rather than guessed at. A copy of the
+// Apache License is in LICENSES/Apache-2.0.txt.
 package dev.victorialauncher.feed
 
 import android.annotation.SuppressLint
@@ -395,7 +396,11 @@ class FeedClient(private val activity: Activity, private val listener: Listener)
  * next activity when one is recreated. It lets go only once the activity has stopped and the
  * Google app has gone away of its own accord, so that it never restarts the Google app from
  * the background.
+ *
+ * The context it keeps is only ever the application's, which lives exactly as long as this
+ * object does, so there is nothing for it to leak.
  */
+@SuppressLint("StaticFieldLeak")
 private object OverlayService : ServiceConnection {
     var overlay: ILauncherOverlay? = null
         private set
@@ -405,8 +410,6 @@ private object OverlayService : ServiceConnection {
     var bound = false
         private set
 
-    /** Only ever the application context, which lives exactly as long as this object does. */
-    @SuppressLint("StaticFieldLeak")
     private var boundContext: Context? = null
     private var stopped = false
 
