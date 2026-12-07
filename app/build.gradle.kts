@@ -47,6 +47,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Fork: its own id, so it installs beside the F-Droid build instead of over it.
+            applicationIdSuffix = ".fold"
+        }
         release {
             // R8 does the heavy lifting on size and startup: material-icons-extended
             // alone ships thousands of vector icons, of which this app uses ~20.
@@ -76,6 +80,8 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        // Fork: the Google feed overlay is spoken to over AIDL (feed/).
+        aidl = true
     }
 
     // Strips the Google dependency-metadata blob from the APK, which otherwise

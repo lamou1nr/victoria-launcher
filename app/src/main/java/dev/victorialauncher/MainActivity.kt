@@ -182,6 +182,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // Fork: the Google feed overlay. After setContent, and everything else is in feed/.
+        dev.victorialauncher.feed.FeedController.install(this)
     }
 
     /**
