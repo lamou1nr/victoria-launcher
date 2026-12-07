@@ -11,6 +11,7 @@
 // status that is reported back, so a refusal can be read rather than guessed at.
 package dev.victorialauncher.feed
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -404,6 +405,8 @@ private object OverlayService : ServiceConnection {
     var bound = false
         private set
 
+    /** Only ever the application context, which lives exactly as long as this object does. */
+    @SuppressLint("StaticFieldLeak")
     private var boundContext: Context? = null
     private var stopped = false
 
