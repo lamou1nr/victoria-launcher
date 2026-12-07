@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Fork: the debug build sits beside the F-Droid one, and the Home app picker shows only the
-     name. -->
-<resources>
-    <string name="app_name">Victoria Fold</string>
-</resources>

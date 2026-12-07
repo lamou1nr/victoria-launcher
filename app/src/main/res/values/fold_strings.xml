@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork: strings of the fork's own, kept out of strings.xml so that upstream's file and its
+     translations never conflict with them. -->
+<resources>
+    <string name="fold_app_name" translatable="false">Victoria Fold</string>
+</resources>

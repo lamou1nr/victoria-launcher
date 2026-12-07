@@ -62,6 +62,15 @@ android {
             )
             signingConfig = if (hasSigningConfig) signingConfigs.getByName("release") else null
         }
+        // Fork: the build that goes on the phone. It is release in every way but one: it is
+        // debuggable, because the Google app serves its feed only to system apps and debuggable
+        // ones. It takes release's signing with it, so keystore.properties signs it with the one
+        // key that lets each build install over the last.
+        create("personal") {
+            initWith(getByName("release"))
+            isDebuggable = true
+            applicationIdSuffix = ".fold"
+        }
     }
 
     compileOptions {

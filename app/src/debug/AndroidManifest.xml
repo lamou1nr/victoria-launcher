@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork: this build sits beside the F-Droid one, and the Home app picker shows only the name.
+     Set here rather than by overriding app_name, which every translation would override back. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:label="@string/fold_app_name"
+        tools:replace="android:label" />
+
+</manifest>

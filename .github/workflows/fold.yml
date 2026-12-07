@@ -1,5 +1,9 @@
-# Fork: builds the fold branch. Kept apart from build.yml so that upstream's workflow can change
-# without a conflict.
+# Fork: builds the fold branch and signs the personal APK. Kept apart from build.yml so that
+# upstream's workflow can change without a conflict.
+#
+# This workflow holds the signing key. It runs on pushes to fold and when started by hand, and
+# it must never be given a pull_request or pull_request_target trigger: a stranger's pull
+# request would then run with the key.
 name: Fold build
 
 on:
@@ -32,10 +36,43 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew assembleDebug
 
+      # The secrets have names of their own so that upstream's release.yml, which reads
+      # KEYSTORE_BASE64 and its neighbours, can never pick this key up.
+      - name: Write signing config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FOLD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.FOLD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FOLD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.FOLD_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > fold.keystore
+          cat > keystore.properties <<EOF
+          storeFile=fold.keystore
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Assemble personal APK
+        run: ./gradlew assemblePersonal
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f fold.keystore keystore.properties
+
+      # Without a keystore the build falls back to app-personal-unsigned.apk, so the signed
+      # name existing is what proves the secrets were picked up. The certificate is printed so
+      # that it can be checked against the one the key was made with.
+      - name: Verify the APK is signed
+        run: |
+          test -f app/build/outputs/apk/personal/app-personal.apk
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$apksigner" verify --print-certs app/build/outputs/apk/personal/app-personal.apk
+
       - uses: actions/upload-artifact@v4
         with:
-          name: victoria-fold-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: victoria-fold-personal
+          path: app/build/outputs/apk/personal/app-personal.apk
 
       - uses: actions/upload-artifact@v4
         if: always()
