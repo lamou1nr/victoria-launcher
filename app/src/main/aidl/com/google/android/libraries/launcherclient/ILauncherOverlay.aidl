@@ -4,8 +4,9 @@
 // and the order of the methods are the wire format and must not change.
 //
 // Taken from Lawnchair (https://github.com/LawnchairLauncher/lawnchair, branch 16-dev, commit
-// 7377975f, lawnchair/aidl/com/google/android/libraries/launcherclient/), Apache License 2.0.
-// The only change is the explicit import of Bundle.
+// 7377975f, lawnchair/aidl/com/google/android/libraries/launcherclient/), Apache License 2.0,
+// a copy of which is in LICENSES/Apache-2.0.txt. The only change is the explicit import of
+// Bundle.
 package com.google.android.libraries.launcherclient;
 
 import android.os.Bundle;
