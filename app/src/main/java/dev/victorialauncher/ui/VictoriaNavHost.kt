@@ -732,6 +732,8 @@ fun VictoriaNavHost(
 
     NavHost(navController = navController, startDestination = "home") {
         composable("home") {
+            // Fork: unfolded, the home screen is ui/openhome/; folded, it is what follows.
+            dev.victorialauncher.ui.openhome.FoldHome(app, homeIntentTick, favoriteEntries, appsByKey, { navController.navigate("settings") }) {
             HomeRoute(
                 cornerButtonApp = cornerButtonKey
                     ?.takeIf { it != EntryKeys.SEARCH && it != EntryKeys.ASSISTANT }
@@ -794,6 +796,7 @@ fun VictoriaNavHost(
                 },
                 onNavigate = { route -> navController.navigate(route) },
             )
+            } // Fork: FoldHome
         }
 
         composable("settings") {

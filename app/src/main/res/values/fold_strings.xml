@@ -3,4 +3,16 @@
      translations never conflict with them. -->
 <resources>
     <string name="fold_app_name" translatable="false">Victoria Fold</string>
+
+    <!-- The open screen (ui/openhome/). -->
+    <string name="fold_all_apps" translatable="false">All apps</string>
+    <string name="fold_search_apps" translatable="false">Search apps</string>
+    <string name="fold_add_widget" translatable="false">Add widget</string>
+    <string name="fold_remove_widget" translatable="false">Remove widget</string>
+    <string name="fold_widget_settings" translatable="false">Widget settings</string>
+    <string name="fold_pinned_apps" translatable="false">Pinned apps</string>
+    <string name="fold_unpin" translatable="false">Unpin</string>
+    <string name="fold_launcher_settings" translatable="false">Launcher settings</string>
+    <string name="fold_no_room" translatable="false">No room left for that widget</string>
+    <string name="fold_done" translatable="false">Done</string>
 </resources>

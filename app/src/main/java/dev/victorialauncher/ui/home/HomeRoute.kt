@@ -450,6 +450,14 @@ fun HomeRoute(
         }
     }
 
+    // Fork: the open screen's taskbar opens this list and watches it (ui/openhome/FoldHome.kt).
+    dev.victorialauncher.ui.openhome.FoldDrawerHook(appListVisible) { search ->
+        appListVisible = true
+        appListQuery = ""
+        scope.launch { openAnim.snapTo(openDistancePx) }
+        if (search) searchFocusTick++
+    }
+
     fun closeAppList(snap: Boolean = false) {
         appListQuery = ""
         scope.launch { openAnim.snapTo(0f) }

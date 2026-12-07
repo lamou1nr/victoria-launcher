@@ -103,7 +103,9 @@ internal class FeedProbe private constructor(
             // Clear of the navigation bar, wherever the fold has put it.
             ViewCompat.setOnApplyWindowInsetsListener(probe) { view, insets ->
                 val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-                params.bottomMargin = bottom + (12 * density).roundToInt()
+                // Unfolded, the home screen has a taskbar along the bottom; sit above it.
+                val open = view.resources.configuration.smallestScreenWidthDp >= 600
+                params.bottomMargin = bottom + ((if (open) 84 else 12) * density).roundToInt()
                 view.layoutParams = params
                 insets
             }

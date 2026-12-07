@@ -145,6 +145,9 @@ private val Context.dataStore: DataStore<Preferences>
         }.also { store = it }
     }
 
+/** Fork: the open screen keeps its own keys in this same store, so Export carries them (ui/openhome/). */
+internal val Context.foldDataStore: DataStore<Preferences> get() = dataStore
+
 /** Bumped only if the shape of an exported file changes, so an old one can be refused. */
 private const val EXPORT_FORMAT = 1
 
