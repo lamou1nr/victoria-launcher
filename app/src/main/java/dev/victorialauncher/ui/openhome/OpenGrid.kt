@@ -2,6 +2,7 @@
 package dev.victorialauncher.ui.openhome
 
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * The open screen's widget grid, as numbers only: no Compose and no Android, so it can be
@@ -46,6 +47,49 @@ internal fun firstFree(occupied: List<Cell>, cols: Int, rows: Int): Cell? {
         }
     }
     return null
+}
+
+/**
+ * Whether widget [id] may cover [cell]: inside the grid, clear of the clock and clear of every
+ * other widget. Its own present place does not count against it.
+ */
+internal fun canPlace(widgets: List<PlacedWidget>, id: Int, cell: Cell): Boolean =
+    cell.fits && !cell.overlaps(CLOCK_CELLS) &&
+        widgets.none { it.id != id && it.cell.overlaps(cell) }
+
+/**
+ * [origin] carried [dxCells] across and [dyCells] down, a cell being the unit, and set down on
+ * the nearest whole cell that keeps all of it inside the grid.
+ */
+internal fun movedCell(origin: Cell, dxCells: Float, dyCells: Float): Cell = origin.copy(
+    col = (origin.col + dxCells).roundToInt().coerceIn(0, GRID_COLUMNS - origin.cols),
+    row = (origin.row + dyCells).roundToInt().coerceIn(0, GRID_ROWS - origin.rows),
+)
+
+/** The side of a widget a resize handle sits on. */
+internal enum class Edge { LEFT, TOP, RIGHT, BOTTOM }
+
+/**
+ * [origin] with one [edge] dragged [deltaCells] cells, right and down being positive. The
+ * opposite edge stays where it is, and the result is never less than one cell or outside the
+ * grid.
+ */
+internal fun resizedCell(origin: Cell, edge: Edge, deltaCells: Float): Cell {
+    val step = deltaCells.roundToInt()
+    return when (edge) {
+        Edge.RIGHT -> origin.copy(cols = (origin.cols + step).coerceIn(1, GRID_COLUMNS - origin.col))
+        Edge.BOTTOM -> origin.copy(rows = (origin.rows + step).coerceIn(1, GRID_ROWS - origin.row))
+        Edge.LEFT -> {
+            val right = origin.col + origin.cols
+            val col = (origin.col + step).coerceIn(0, right - 1)
+            origin.copy(col = col, cols = right - col)
+        }
+        Edge.TOP -> {
+            val bottom = origin.row + origin.rows
+            val row = (origin.row + step).coerceIn(0, bottom - 1)
+            origin.copy(row = row, rows = bottom - row)
+        }
+    }
 }
 
 /** How many cells a widget asking for at least [minDp] needs, when one cell is [cellDp]. */

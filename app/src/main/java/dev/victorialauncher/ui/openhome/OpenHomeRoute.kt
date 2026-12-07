@@ -6,9 +6,9 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.text.format.DateFormat
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,15 +29,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -57,7 +52,6 @@ import dev.victorialauncher.data.AppInfo
 import dev.victorialauncher.data.EntryKind
 import dev.victorialauncher.ui.common.TouchAnchoredMenu
 import dev.victorialauncher.ui.home.FavoriteEntry
-import dev.victorialauncher.widget.WidgetPage
 import dev.victorialauncher.widget.WidgetPickerActivity
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -65,14 +59,6 @@ import kotlinx.coroutines.launch
 
 /** How many favorites the taskbar starts out with. */
 private const val SEEDED_PINS = 6
-
-/** The gap around a card, so neighbors in the grid do not touch. */
-private val CARD_GAP = 8.dp
-
-/** The card's own border between its edge and the widget drawn in it. */
-private val CARD_INSET = 10.dp
-
-private val CARD_SHAPE = RoundedCornerShape(28.dp)
 
 /**
  * The home screen of the unfolded phone: the wallpaper, a clock, widgets on a grid of cells,
@@ -147,18 +133,20 @@ internal fun OpenHomeRoute(
 
     var spaceMenuOpen by remember { mutableStateOf(false) }
     var spaceMenuOffset by remember { mutableStateOf(DpOffset.Zero) }
-    var widgetMenuId by remember { mutableIntStateOf(-1) }
-    var widgetMenuOffset by remember { mutableStateOf(DpOffset.Zero) }
+    // The widget showing its resize handles, or -1.
+    var selectedWidget by remember { mutableIntStateOf(-1) }
     var choosingPinned by remember { mutableStateOf(false) }
 
     // HOME puts the screen back as it is at rest.
     LaunchedEffect(homeIntentTick) {
         if (homeIntentTick > 0) {
             spaceMenuOpen = false
-            widgetMenuId = -1
+            selectedWidget = -1
             choosingPinned = false
         }
     }
+    // BACK puts the handles away. Registered after upstream's home route, so it is asked first.
+    BackHandler(enabled = selectedWidget != -1) { selectedWidget = -1 }
 
     val now = rememberNow()
     val locale = LocalConfiguration.current.locales[0]
@@ -183,7 +171,9 @@ internal fun OpenHomeRoute(
             // falls through to the closed home screen kept hidden underneath.
             .pointerInput(Unit) {
                 detectTapGestures(
+                    onTap = { selectedWidget = -1 },
                     onLongPress = { at ->
+                        selectedWidget = -1
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         spaceMenuOffset = with(density) { DpOffset(at.x.toDp(), at.y.toDp()) }
                         spaceMenuOpen = true
@@ -214,79 +204,34 @@ internal fun OpenHomeRoute(
                         .padding(CARD_GAP),
                 )
 
-                widgets.forEach { widget ->
-                    key(widget.id) {
-                        val cell = widget.cell
-                        Box(
-                            modifier = Modifier
-                                .offset(cellWidth * cell.col, cellHeight * cell.row)
-                                .size(cellWidth * cell.cols, cellHeight * cell.rows)
-                                .padding(CARD_GAP),
-                        ) {
-                            fun openMenu(x: Dp, y: Dp) {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                widgetMenuOffset = DpOffset(x, y)
-                                widgetMenuId = widget.id
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .shadow(4.dp, CARD_SHAPE, ambientColor = Color.Black, spotColor = Color.Black)
-                                    .background(OpenHomeColors.Card)
-                                    // The card's border belongs to the widget too.
-                                    .pointerInput(widget.id) {
-                                        detectTapGestures(
-                                            onLongPress = { at -> openMenu(at.x.toDp(), at.y.toDp()) },
-                                        )
-                                    }
-                                    .padding(CARD_INSET),
-                            ) {
-                                WidgetPage(
-                                    widgetId = widget.id,
-                                    onPressAndHold = { x, y ->
-                                        with(density) { openMenu(x.toDp() + CARD_INSET, y.toDp() + CARD_INSET) }
-                                    },
-                                )
-                            }
-                            TouchAnchoredMenu(
-                                expanded = widgetMenuId == widget.id,
-                                offset = widgetMenuOffset,
-                                onDismissRequest = { widgetMenuId = -1 },
-                            ) {
-                                val configure = remember(widget.id) {
-                                    AppWidgetManager.getInstance(context).getAppWidgetInfo(widget.id)?.configure
-                                }
-                                if (configure != null) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.fold_widget_settings)) },
-                                        onClick = {
-                                            widgetMenuId = -1
-                                            // Through the host, which may start a configuration
-                                            // screen that is not open to other apps.
-                                            (context as? Activity)?.let { activity ->
-                                                runCatching {
-                                                    app.widgetHost.startAppWidgetConfigureActivityForResult(
-                                                        activity, widget.id, 0, 0, null,
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.fold_remove_widget)) },
-                                    onClick = {
-                                        widgetMenuId = -1
-                                        scope.launch {
-                                            runCatching { app.widgetHost.deleteAppWidgetId(widget.id) }
-                                            store.removeWidget(widget.id)
-                                        }
-                                    },
-                                )
+                OpenWidgetGrid(
+                    widgets = widgets,
+                    cellWidth = cellWidth,
+                    cellHeight = cellHeight,
+                    selectedId = selectedWidget,
+                    onSelect = { selectedWidget = it },
+                    onPlace = { id, cell -> scope.launch { store.moveWidget(id, cell) } },
+                    onRemove = { id ->
+                        scope.launch {
+                            // Given back, or its provider goes on updating a widget nobody sees.
+                            runCatching { app.widgetHost.deleteAppWidgetId(id) }
+                            store.removeWidget(id)
+                        }
+                    },
+                    configurable = { id ->
+                        AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.configure != null
+                    },
+                    onConfigure = { id ->
+                        // Through the host, which may start a configuration screen that is not
+                        // open to other apps.
+                        (context as? Activity)?.let { activity ->
+                            runCatching {
+                                app.widgetHost.startAppWidgetConfigureActivityForResult(activity, id, 0, 0, null)
                             }
                         }
-                    }
-                }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
 
             OpenTaskbar(

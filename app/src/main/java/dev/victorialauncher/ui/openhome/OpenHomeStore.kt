@@ -79,6 +79,20 @@ internal class OpenHomeStore(context: Context) {
         return placed
     }
 
+    /** Gives widget [id] a new place or size. False, and nothing changed, if it may not go there. */
+    suspend fun moveWidget(id: Int, cell: Cell): Boolean {
+        var moved = false
+        store.edit { prefs ->
+            val current = decodeWidgets(prefs[Keys.WIDGETS].orEmpty())
+            if (current.none { it.id == id } || !canPlace(current, id, cell)) return@edit
+            prefs[Keys.WIDGETS] = encodeWidgets(
+                current.map { if (it.id == id) it.copy(cell = cell) else it },
+            )
+            moved = true
+        }
+        return moved
+    }
+
     suspend fun removeWidget(id: Int) {
         store.edit { prefs ->
             val current = decodeWidgets(prefs[Keys.WIDGETS].orEmpty())

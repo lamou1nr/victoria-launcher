@@ -79,4 +79,43 @@ class OpenGridTest {
             decodeWidgets(text),
         )
     }
+
+    @Test
+    fun `a widget may stay put but not land on another or on the clock`() {
+        val widgets = listOf(PlacedWidget(1, Cell(4, 0, 2, 2)), PlacedWidget(2, Cell(4, 2, 2, 2)))
+        assertTrue(canPlace(widgets, 1, Cell(4, 0, 2, 2)))
+        assertTrue(canPlace(widgets, 1, Cell(2, 0, 2, 2)))
+        assertFalse(canPlace(widgets, 1, Cell(4, 1, 2, 2)))
+        assertFalse(canPlace(widgets, 1, Cell(1, 1, 2, 2)))
+        assertFalse(canPlace(widgets, 1, Cell(5, 0, 2, 2)))
+    }
+
+    @Test
+    fun `a move snaps to the nearest cell and stays in the grid`() {
+        val origin = Cell(2, 2, 2, 2)
+        assertEquals(Cell(3, 2, 2, 2), movedCell(origin, 0.6f, 0.4f))
+        assertEquals(Cell(2, 1, 2, 2), movedCell(origin, -0.4f, -0.6f))
+        assertEquals(Cell(4, 4, 2, 2), movedCell(origin, 9f, 9f))
+        assertEquals(Cell(0, 0, 2, 2), movedCell(origin, -9f, -9f))
+    }
+
+    @Test
+    fun `resizing moves one edge and keeps the opposite one`() {
+        val origin = Cell(2, 2, 2, 2)
+        assertEquals(Cell(2, 2, 3, 2), resizedCell(origin, Edge.RIGHT, 1.2f))
+        assertEquals(Cell(2, 2, 2, 1), resizedCell(origin, Edge.BOTTOM, -0.8f))
+        assertEquals(Cell(1, 2, 3, 2), resizedCell(origin, Edge.LEFT, -1f))
+        assertEquals(Cell(2, 3, 2, 1), resizedCell(origin, Edge.TOP, 1f))
+    }
+
+    @Test
+    fun `resizing never goes below one cell or past the grid`() {
+        val origin = Cell(2, 2, 2, 2)
+        assertEquals(Cell(2, 2, 1, 2), resizedCell(origin, Edge.RIGHT, -9f))
+        assertEquals(Cell(2, 2, 4, 2), resizedCell(origin, Edge.RIGHT, 9f))
+        assertEquals(Cell(3, 2, 1, 2), resizedCell(origin, Edge.LEFT, 9f))
+        assertEquals(Cell(0, 2, 4, 2), resizedCell(origin, Edge.LEFT, -9f))
+        assertEquals(Cell(2, 0, 2, 4), resizedCell(origin, Edge.TOP, -9f))
+        assertEquals(Cell(2, 2, 2, 4), resizedCell(origin, Edge.BOTTOM, 9f))
+    }
 }
