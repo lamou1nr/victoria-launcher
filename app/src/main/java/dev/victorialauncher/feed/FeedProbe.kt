@@ -18,11 +18,13 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Temporary, for proving the feed works before any gesture is wired to it.
+ * Temporary, for opening the feed before any gesture is wired to it.
  *
- * A chip at the top of the window that says where the connection to the Google app has got
- * to, opens the feed when tapped, and drags it in under the finger when pulled to the right.
- * The drag is the part worth proving: it is the same three calls the real swipe will make.
+ * A small pill at the bottom of the window that opens the feed when tapped and drags it in
+ * under the finger when pulled to the right. The drag is the part worth having: it is the same
+ * three calls the real swipe will make. While the Google app has not attached its overlay the
+ * pill grows to say where the connection has got to, so a refusal can still be read off the
+ * screen; once it has, it stays out of the way of what is on the home screen.
  *
  * It is a plain view laid over the Compose content rather than part of it, so that it touches
  * none of upstream's screens and can be deleted as one file.
@@ -40,14 +42,14 @@ internal class FeedProbe private constructor(
     init {
         val density = resources.displayMetrics.density
         val horizontal = (14 * density).roundToInt()
-        val vertical = (10 * density).roundToInt()
+        val vertical = (7 * density).roundToInt()
         setPadding(horizontal, vertical, horizontal, vertical)
         setTextColor(Color.WHITE)
         textSize = 12f
         gravity = Gravity.CENTER_HORIZONTAL
         background = GradientDrawable().apply {
             cornerRadius = 18 * density
-            setColor(0xE6202124.toInt())
+            setColor(0xB3202124.toInt())
         }
         isClickable = true
         render()
@@ -95,15 +97,13 @@ internal class FeedProbe private constructor(
             val params = FrameLayout.LayoutParams(
                 WRAP_CONTENT,
                 WRAP_CONTENT,
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
             )
             activity.addContentView(probe, params)
-            // Below the status bar and the cutout, wherever the fold has put them.
+            // Clear of the navigation bar, wherever the fold has put it.
             ViewCompat.setOnApplyWindowInsetsListener(probe) { view, insets ->
-                val top = insets.getInsets(
-                    WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
-                ).top
-                params.topMargin = top + (8 * density).roundToInt()
+                val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                params.bottomMargin = bottom + (12 * density).roundToInt()
                 view.layoutParams = params
                 insets
             }
@@ -111,14 +111,14 @@ internal class FeedProbe private constructor(
         }
 
         private fun describe(status: FeedStatus, progress: Float): String {
+            if (status.attached) return "Feed \u203A"
             val verdict = when {
                 status.apiVersion == 0 -> "Google app has no overlay service"
                 !status.bound -> "Not bound" + (status.error?.let { ": $it" } ?: "")
                 !status.connected -> "Bound, waiting for the Google app" + (status.error?.let { ": $it" } ?: "")
                 !status.windowSent -> "Connected, window not offered yet"
                 status.serviceStatus == null -> "Window offered, no answer yet"
-                !status.attached -> "Refused: Google app answered status ${status.serviceStatus}"
-                else -> "READY: tap, or drag this right"
+                else -> "Refused: Google app answered status ${status.serviceStatus}"
             }
             val facts = listOf(
                 "api ${status.apiVersion}",
