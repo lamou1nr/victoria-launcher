@@ -26,7 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,12 +46,10 @@ import dev.victorialauncher.ui.common.TouchAnchoredMenu
 import dev.victorialauncher.widget.WidgetPage
 import kotlin.math.roundToInt
 
-/** The gap around a card, so neighbors in the grid do not touch. */
+/** The gap around a widget, so neighbors in the grid do not touch. */
 internal val CARD_GAP = 8.dp
 
-/** The card's own border between its edge and the widget drawn in it. */
-internal val CARD_INSET = 10.dp
-
+/** The corners every widget is cut to, whatever shape its own background has. */
 private val CARD_SHAPE = RoundedCornerShape(28.dp)
 
 /** How much of a widget's edge answers to a resize handle. */
@@ -62,7 +60,11 @@ private val HANDLE_DOT = 16.dp
 private class Held(val id: Int, val start: Offset)
 
 /**
- * The widgets of the open screen, each in a card on its cells.
+ * The widgets of the open screen, each on its cells.
+ *
+ * A hosted widget is drawn as it comes, cut to rounded corners and nothing more. It brings its
+ * own background, and a card of ours behind it showed as a pale frame around a panel that
+ * rarely fills its cells. The near-white card is for what the launcher draws itself.
  *
  * A long press on a widget picks it up. Dragged from there it follows the finger and is set
  * down on the nearest cells when let go, provided nothing else is there. Let go without
@@ -206,22 +208,18 @@ internal fun OpenWidgetGrid(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .shadow(4.dp, CARD_SHAPE, ambientColor = Color.Black, spotColor = Color.Black)
-                            .background(OpenHomeColors.Card)
-                            // The card's border belongs to the widget too.
+                            .clip(CARD_SHAPE)
+                            // For a widget that fails to load and leaves nothing to press on.
                             .pointerInput(widget.id) {
                                 detectTapGestures(
                                     onLongPress = { at -> pickUp(widget.id, DpOffset(at.x.toDp(), at.y.toDp())) },
                                 )
-                            }
-                            .padding(CARD_INSET),
+                            },
                     ) {
                         WidgetPage(
                             widgetId = widget.id,
                             onPressAndHold = { x, y ->
-                                with(density) {
-                                    pickUp(widget.id, DpOffset(x.toDp() + CARD_INSET, y.toDp() + CARD_INSET))
-                                }
+                                with(density) { pickUp(widget.id, DpOffset(x.toDp(), y.toDp())) }
                             },
                         )
                     }
@@ -318,7 +316,7 @@ private fun BoxScope.ResizeHandle(
                 )
             },
     ) {
-        // The dot sits on the card's edge itself, half over the widget and half outside it.
+        // The dot sits on the widget's edge itself, half over it and half outside.
         val half = HANDLE_DOT / 2
         Box(
             modifier = Modifier

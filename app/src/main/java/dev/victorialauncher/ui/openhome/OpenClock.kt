@@ -41,7 +41,10 @@ internal object OpenHomeColors {
     val OnTaskbarMuted = Color(0xFFC5D0DB)
     val Accent = Color(0xFFD9622B)
 
-    /** Near white and very slightly see-through, so a card sits on the wallpaper, not over it. */
+    /**
+     * Near white and very slightly see-through, so a card sits on the wallpaper, not over it.
+     * For cards the launcher draws itself; hosted widgets get no card.
+     */
     val Card = Color(0xF2F8FBFD)
 
     /** Text drawn straight on the wallpaper, when the wallpaper is light enough for it. */

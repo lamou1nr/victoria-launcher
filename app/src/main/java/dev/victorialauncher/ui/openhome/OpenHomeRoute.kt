@@ -113,8 +113,8 @@ internal fun OpenHomeRoute(
         val id = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) ?: -1
         if (result.resultCode != Activity.RESULT_OK || id <= 0) return@rememberLauncherForActivityResult
         val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)
-        // What the widget asks for, plus the card drawn around it.
-        val frame = (CARD_GAP + CARD_INSET) * 2
+        // What the widget asks for, plus the gap kept around it.
+        val frame = CARD_GAP * 2
         val wantWidth = with(density) { (info?.minWidth ?: 0).toDp() } + frame
         val wantHeight = with(density) { (info?.minHeight ?: 0).toDp() } + frame
         val cols = spanFor(wantWidth.value, cellSize.width.value, GRID_COLUMNS).coerceAtLeast(2)
