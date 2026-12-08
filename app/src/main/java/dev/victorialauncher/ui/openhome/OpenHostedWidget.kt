@@ -4,7 +4,9 @@ package dev.victorialauncher.ui.openhome
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.graphics.Outline
+import android.os.Build
 import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
@@ -41,8 +43,8 @@ import dev.victorialauncher.widget.LongPressFrameLayout
  * then rounds empty space and leaves the widget's own panel square. So the corners are cut on
  * the widget's background view itself, the way the stock launcher does it.
  *
- * The long press and the size hints are handled as WidgetPage handles them; see the notes
- * there for why the widget is never bound a second time and why its options are passed back.
+ * The long press is handled as WidgetPage handles it; see the notes there for why the widget
+ * is never bound a second time.
  */
 @Composable
 internal fun OpenHostedWidget(
@@ -74,14 +76,14 @@ internal fun OpenHostedWidget(
 
     val density = LocalDensity.current
     val radiusPx = with(density) { cornerRadius.toPx() }
-    var sizeDp by remember { mutableStateOf(0 to 0) }
-    var toldSizeDp by remember(widgetId) { mutableStateOf(0 to 0) }
+    var sizeDp by remember { mutableStateOf(SizeF(0f, 0f)) }
+    var toldSizeDp by remember(widgetId) { mutableStateOf(SizeF(0f, 0f)) }
 
     AndroidView(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { size ->
-                sizeDp = with(density) { size.width.toDp().value.toInt() to size.height.toDp().value.toInt() }
+                sizeDp = with(density) { SizeF(size.width.toDp().value, size.height.toDp().value) }
             },
         factory = { viewContext ->
             // A widget is drawn by code from another app. If that throws, an empty place on
@@ -89,6 +91,11 @@ internal fun OpenHostedWidget(
             val hostView = runCatching { app.widgetHost.createView(viewContext, widgetId, info) }.getOrNull()
             LongPressFrameLayout(viewContext).apply {
                 if (hostView != null) {
+                    // The system pads a hosted widget, and on a screen this wide unevenly:
+                    // 12dp at the sides, 4dp above and 20dp below. The grid already keeps
+                    // widgets apart, and a widget drawn for the full size it is told was cut
+                    // off by that padding. So none of it, as on the stock launcher.
+                    hostView.setPadding(0, 0, 0, 0)
                     addView(hostView)
                     keepCornersRounded(hostView, radiusPx)
                 }
@@ -97,17 +104,36 @@ internal fun OpenHostedWidget(
         },
         update = { container ->
             val hostView = container.getChildAt(0) as? AppWidgetHostView
-            val (widthDp, heightDp) = sizeDp
-            if (hostView != null && widthDp > 0 && heightDp > 0 && sizeDp != toldSizeDp) {
+            if (hostView != null && sizeDp.width > 0f && sizeDp.height > 0f && sizeDp != toldSizeDp) {
                 toldSizeDp = sizeDp
-                val options = runCatching { manager.getAppWidgetOptions(widgetId) }.getOrNull() ?: Bundle()
-                // The newer call takes a list of sizes and needs Android 12; this one serves both.
-                @Suppress("DEPRECATION")
-                hostView.updateAppWidgetSize(options, widthDp, heightDp, widthDp, heightDp)
+                tellSize(manager, widgetId, sizeDp)
             }
             container.onLongPress = { x, y -> onPressAndHold(x, y) }
         },
     )
+}
+
+/**
+ * Tells the widget the size it is drawn at, which it picks its layout by.
+ *
+ * Written to the widget's options directly. The host view's own call for this takes the
+ * system's padding off the size first, and that padding is not used here. The widget's other
+ * options are kept: a bundle with only the size in it would replace them all.
+ */
+private fun tellSize(manager: AppWidgetManager, widgetId: Int, sizeDp: SizeF) {
+    runCatching {
+        val options = Bundle(manager.getAppWidgetOptions(widgetId) ?: Bundle())
+        val width = sizeDp.width.toInt()
+        val height = sizeDp.height.toInt()
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width)
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, width)
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, height)
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, height)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            options.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(sizeDp))
+        }
+        manager.updateAppWidgetOptions(widgetId, options)
+    }
 }
 
 /**
