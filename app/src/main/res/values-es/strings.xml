@@ -129,8 +129,8 @@
     <string name="settings_alignment_favorites">Alineación de los favoritos</string>
     <string name="settings_alignment_applist">Alineación de la lista de aplicaciones</string>
     <string name="settings_icon_side">Lado del icono</string>
-    <string name="settings_shade_gesture">Deslizar hacia abajo para las notificaciones</string>
-    <string name="settings_shade_ready">Listo — desliza hacia abajo en la pantalla de inicio</string>
+    <string name="settings_swipe_down">Deslizar hacia abajo</string>
+    <string name="swipe_down_notifications">Abrir notificaciones</string>
     <string name="settings_shade_not_ready">Desliza hacia abajo en la pantalla de inicio. Si no ocurre nada, activa Victoria Launcher en Accesibilidad; y si ese interruptor está atenuado, permite primero los ajustes restringidos desde la información de la aplicación.</string>
     <string name="settings_enable">Activar</string>
     <string name="settings_app_info">Información de la aplicación</string>
@@ -389,6 +389,8 @@
     <string name="widget_clock_hour_system">Sistema</string>
     <string name="widget_clock_hour_12">12 horas</string>
     <string name="widget_clock_hour_24">24 horas</string>
+    <string name="widget_clock_seconds_show">Con segundos</string>
+    <string name="widget_clock_seconds_hide">Sin segundos</string>
     <string name="widget_clock_date_format">Fecha</string>
     <string name="widget_clock_date_none">Sin fecha</string>
     <string name="widget_clock_size">Tamaño de la hora</string>
@@ -396,6 +398,7 @@
     <string name="widget_clock_color">Color</string>
     <string name="widget_clock_color_pick">Elegir</string>
     <string name="widget_clock_size_preview">12:34</string>
+    <string name="widget_clock_size_preview_seconds">12:34:56</string>
     <string name="widget_clock_weather">El tiempo</string>
     <string name="widget_clock_notifications">Notificaciones</string>
     <string name="widget_clock_weather_show">El tiempo</string>

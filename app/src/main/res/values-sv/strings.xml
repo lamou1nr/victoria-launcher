@@ -197,8 +197,8 @@
     <string name="settings_alignment_favorites">Justering av favoriter</string>
     <string name="settings_alignment_applist">Justering av applistan</string>
     <string name="settings_icon_side">Ikonsida</string>
-    <string name="settings_shade_gesture">Svep nedåt för aviseringar</string>
-    <string name="settings_shade_ready">Redo — dra nedåt på startskärmen</string>
+    <string name="settings_swipe_down">Svep nedåt</string>
+    <string name="swipe_down_notifications">Öppna aviseringar</string>
     <string name="settings_shade_not_ready">Dra nedåt på startskärmen. Om ingenting händer, aktivera Victoria Launcher under Tillgänglighet — och om den brytaren är gråmarkerad, tillåt blockerade inställningar från Appinfo först.</string>
     <string name="settings_enable">Aktivera</string>
     <string name="settings_app_info">Appinfo</string>
@@ -355,6 +355,8 @@
     <string name="widget_clock_hour_system">System</string>
     <string name="widget_clock_hour_12">12-timmars</string>
     <string name="widget_clock_hour_24">24-timmars</string>
+    <string name="widget_clock_seconds_show">Med sekunder</string>
+    <string name="widget_clock_seconds_hide">Utan sekunder</string>
     <string name="widget_clock_date_format">Datum</string>
     <string name="widget_clock_date_none">Inget datum</string>
     <string name="widget_clock_size">Klockans storlek</string>
@@ -362,6 +364,7 @@
     <string name="widget_clock_color">Färg</string>
     <string name="widget_clock_color_pick">Välj</string>
     <string name="widget_clock_size_preview">12:34</string>
+    <string name="widget_clock_size_preview_seconds">12:34:56</string>
     <string name="widget_clock_weather">Väder</string>
     <string name="widget_clock_notifications">Aviseringar</string>
     <string name="widget_clock_weather_show">Väder</string>
