@@ -1098,7 +1098,8 @@ fun HomeRoute(
                     closeAppList()
                 },
                 lastLetterToLine = lastLetterToLine,
-                searchEnabled = settings.appListSearch,
+                // Fork: the open screen's search pill shows the field whatever the setting.
+                searchEnabled = settings.appListSearch || dev.victorialauncher.ui.openhome.foldSearching(),
                 searchAtBottom = settings.appListSearchBottom,
                 sectionTopPercent = settings.sectionTopPercent,
                 listState = appListState,

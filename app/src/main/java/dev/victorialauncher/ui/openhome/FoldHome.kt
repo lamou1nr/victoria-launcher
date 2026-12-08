@@ -7,14 +7,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -42,13 +45,27 @@ class FoldDrawer internal constructor() {
     var listVisible by mutableStateOf(false)
         internal set
 
-    internal var opener: ((search: Boolean) -> Unit)? = null
+    /**
+     * Whether the list was opened to search, and so shows its search field even when the
+     * launcher's own setting leaves the field out. Cleared when the list closes.
+     */
+    var searching by mutableStateOf(false)
+        internal set
+
+    // The newest request to open the list: how many there have been, and whether it is a search.
+    internal var requests by mutableIntStateOf(0)
+    internal var requestIsSearch = false
 
     /** Opens the app list; with [search], with the cursor in its search field. */
     fun open(search: Boolean) {
-        opener?.invoke(search)
+        requestIsSearch = search
+        requests++
     }
 }
+
+/** Read by upstream's home route, where the app list is told whether it has a search field. */
+@Composable
+fun foldSearching(): Boolean = LocalFoldDrawer.current?.searching == true
 
 val LocalFoldDrawer = staticCompositionLocalOf<FoldDrawer?> { null }
 
@@ -63,12 +80,17 @@ fun FoldDrawerHook(listVisible: Boolean, open: (search: Boolean) -> Unit) {
     val drawer = LocalFoldDrawer.current ?: return
     val latestOpen by rememberUpdatedState(open)
     SideEffect { drawer.listVisible = listVisible }
-    DisposableEffect(drawer) {
-        drawer.opener = { search -> latestOpen(search) }
-        onDispose {
-            drawer.opener = null
-            drawer.listVisible = false
+    DisposableEffect(drawer) { onDispose { drawer.listVisible = false } }
+    LaunchedEffect(listVisible) { if (!listVisible) drawer.searching = false }
+    LaunchedEffect(drawer.requests) {
+        if (drawer.requests == 0) return@LaunchedEffect
+        val search = drawer.requestIsSearch
+        if (search && !drawer.searching) {
+            drawer.searching = true
+            // One frame for the search field to exist before it is asked to take the cursor.
+            withFrameNanos { }
         }
+        latestOpen(search)
     }
 }
 
