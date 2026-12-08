@@ -37,7 +37,8 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /** Letters sit this far in from the screen edge so they aren't crowding it. */
-private const val EDGE_INSET_DP = 28f
+// Fork: 20 where upstream has 28, which puts the letters as near the edge as Niagara has them.
+private const val EDGE_INSET_DP = 20f
 
 /**
  * How far the bulge pushes the column away from the edge at its peak.
