@@ -43,14 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.victorialauncher.R
 import dev.victorialauncher.ui.common.TouchAnchoredMenu
-import dev.victorialauncher.widget.WidgetPage
 import kotlin.math.roundToInt
 
 /** The gap around a widget, so neighbors in the grid do not touch. */
 internal val CARD_GAP = 8.dp
 
 /** The corners every widget is cut to, whatever shape its own background has. */
-private val CARD_SHAPE = RoundedCornerShape(28.dp)
+private val CARD_RADIUS = 28.dp
+private val CARD_SHAPE = RoundedCornerShape(CARD_RADIUS)
 
 /** How much of a widget's edge answers to a resize handle. */
 private val HANDLE_TOUCH = 40.dp
@@ -62,8 +62,8 @@ private class Held(val id: Int, val start: Offset)
 /**
  * The widgets of the open screen, each on its cells.
  *
- * A hosted widget is drawn as it comes, cut to rounded corners and nothing more. It brings its
- * own background, and a card of ours behind it showed as a pale frame around a panel that
+ * A hosted widget is drawn as it comes, with its own background rounded (OpenHostedWidget.kt)
+ * and nothing behind it. A card of ours behind it showed as a pale frame around a panel that
  * rarely fills its cells. The near-white card is for what the launcher draws itself.
  *
  * A long press on a widget picks it up. Dragged from there it follows the finger and is set
@@ -216,8 +216,9 @@ internal fun OpenWidgetGrid(
                                 )
                             },
                     ) {
-                        WidgetPage(
+                        OpenHostedWidget(
                             widgetId = widget.id,
+                            cornerRadius = CARD_RADIUS,
                             onPressAndHold = { x, y ->
                                 with(density) { pickUp(widget.id, DpOffset(x.toDp(), y.toDp())) }
                             },
